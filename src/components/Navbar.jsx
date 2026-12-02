@@ -23,6 +23,9 @@ const Navbar = () => {
                         <li>
                             <NavLink to="/Register">Register</NavLink>
                         </li>
+                        <li>
+                            <NavLink to="/Login">Login</NavLink>
+                        </li>
                     </ul>
                 </div>
             </div>
