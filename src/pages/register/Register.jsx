@@ -1,10 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import registerSchema from "./schemas/register-schema"
 import { useState } from "react"
+
 import http from "../../utils/https"
+import registerSchema from "./schemas/register-schema"
+import { useNavigate } from "react-router"
 
 const Register = () => {
+  const navigate = useNavigate()
   const [isSubmit, setIsSubmit] = useState(false)
 
   const {
@@ -22,11 +25,15 @@ const Register = () => {
     console.log(data)
 
     try {
-      const response = await http.post("/register",{
-        name : data.name,
+      const response = await http.post("/register", {
+        name: data.name,
         email: data.email,
         password: data.password
       })
+
+      if (response.status === 201) {
+        navigate('/login')
+      }
 
       console.log(response.data)
     } catch (error) {
@@ -34,10 +41,10 @@ const Register = () => {
 
       const apiErrors = error.response?.data?.errors
 
-      if(apiErrors) {
-        for(const field in apiErrors){
+      if (apiErrors) {
+        for (const field in apiErrors) {
           setError(field, {
-            message : apiErrors[field]
+            message: apiErrors[field]
           })
         }
 

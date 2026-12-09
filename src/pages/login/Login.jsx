@@ -2,26 +2,56 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import loginSchema from "./schemas/login-schema"
 import { useState } from "react"
+import { useNavigate } from "react-router"
+import http from "../../utils/https"
 
 const Login = () => {
+    const navigate = useNavigate()
     const [isSubmit, setIsSubmit] = useState(false);
 
     const {
         register,
         handleSubmit,
+        setError,
         formState: { errors },
     } = useForm({
         resolver: zodResolver(loginSchema)
     });
 
-    const onSubmit = async (data) => {
-        setIsSubmit(true)
+  const onSubmit = async (data) => {
+    setIsSubmit(true)
 
-        await new Promise(resolve => setTimeout(resolve, 5000))
+    console.log(data)
 
-        setIsSubmit(false)
-        console.log(data)
+    try {
+      const response = await http.post("/login", {
+        email: data.email,
+        password: data.password
+      })
+
+      if (response.status === 200) {
+        navigate('/')
+      }
+
+      console.log(response.data)
+    } catch (error) {
+      console.error(error)
+
+      const apiErrors = error.response?.data?.errors
+
+      if (apiErrors) {
+        for (const field in apiErrors) {
+          setError(field, {
+            message: apiErrors[field]
+          })
+        }
+
+        return
+      }
+    } finally {
+      setIsSubmit(false)
     }
+  }
 
     return <div className="flex w-full items-center justify-center">
         <div className="card card-border card-md min-w-md">
