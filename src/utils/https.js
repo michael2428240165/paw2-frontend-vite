@@ -16,5 +16,9 @@ http.interceptors.request.use(
     },
     (error) => Promise.reject(error)
 )
+http.interceptors.response.use(
+    (response) => response,
+    (error) => Promise.reject(error)
+)
 
 export default http

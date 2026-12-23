@@ -1,7 +1,12 @@
-import { createBrowserRouter, redirect } from "react-router";
+import { createBrowserRouter, Navigate, redirect } from "react-router";
 import PublicLayout from "../layouts/PublicLayout";
 import ProtectedLayout from "../layouts/ProtectedLayout";
 import http from "../utils/https";
+
+function clearSession() {
+    localStorage.removeItem('paw2-auth')
+    localStorage.removeItem('paw2-user')
+}
 
 const router = createBrowserRouter([
     {
@@ -14,23 +19,47 @@ const router = createBrowserRouter([
                 throw redirect('/')
             }
 
-            const currentUser = localStorage.getItem('paw2-user')
+            const storedUser = localStorage.getItem('paw2-user')
+            let currentUser = null
 
-            return {
-                token,
-                currentUser : JSON.parse(currentUser)
+            try {
+                currentUser = storedUser ? JSON.parse(storedUser) : null
+            } catch {
+                clearSession()
+                throw redirect('/')
             }
+
+            return { token, currentUser }
         },
         Component: ProtectedLayout,
         children: [
             {
                 path: "/home",
                 loader: async () => {
-                    const response = await http.get('/fakultas')
-                    
-                    console.log(response.data)
+                    if(!localStorage.getItem('paw2-auth')){
+                        throw redirect('/')
+                    }
 
-                    return response.data.data
+                    try {
+                        const response = await http.get('/fakultas')
+
+                        console.log(response.data)
+
+                        const data = response.data.data
+
+                        if(!Array.isArray(data?.items)){
+                            throw new Error('Format response fakultas harus memiliki data.items berupa array.')
+                        }
+
+                        return data
+                    } catch (error) {
+                        if(error.response?.status === 401){
+                            clearSession()
+                            throw redirect('/')
+                        }
+
+                        throw error
+                    }
                 },
                 lazy: async () => {
                     const module = await import("../pages/home/home");
@@ -50,16 +79,6 @@ const router = createBrowserRouter([
                 index: true,
                 lazy: async() => {
                     const module = await import("../pages/login/Login")
-
-                    return {
-                        Component: module.default
-                    }
-                }
-            },
-            {
-                path: "/home",
-                lazy: async() => {
-                    const module = await import("../pages/home/home")
 
                     return {
                         Component: module.default
@@ -88,13 +107,7 @@ const router = createBrowserRouter([
             },
             {
                 path: "/login",
-                lazy: async() => {
-                    const module = await import("../pages/login/Login")
-
-                    return {
-                        Component: module.default
-                    }
-                }
+                element: <Navigate to="/" replace />
             },
         ]
     },  
